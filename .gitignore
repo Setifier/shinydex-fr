@@ -32,9 +32,11 @@ yarn-error.log*
 
 # env files (can opt-in for committing if needed)
 .env*
+!.env.example
 
 # documents personnels
 PITCH.md
+PROJECT-STATUS.md
 
 # vercel
 .vercel
