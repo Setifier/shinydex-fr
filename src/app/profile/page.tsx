@@ -2,7 +2,7 @@ import { auth } from "@/lib/auth";
 import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import Link from "next/link";
-import { Shield, Settings, Star } from "lucide-react";
+import { Shield, Settings, Star, Globe } from "lucide-react";
 import { prisma } from "@/lib/prisma";
 import { SignOutButton } from "@/components/sign-out-button";
 import { AvatarEditButton } from "@/components/profile/avatar-edit-button";
@@ -97,14 +97,26 @@ export default async function ProfilePage() {
     ? COUNTRIES.find((c) => c.code === user.country) ?? null
     : null;
 
-  // Stats par région
+  // Stats par région + formes régionales
   const caughtIdSet = new Set(caughtPokemons.map((cp) => cp.pokemonId));
-  const regionStats = getAllRegions().map((r) => {
-    const name   = r.region.replace(/^\d+[bB]?\s*-\s*/, "");
-    const caught = r.pokemons.filter((p) => caughtIdSet.has(p.id)).length;
-    const tot    = r.pokemons.length;
-    return { name, caught, total: tot, pct: tot > 0 ? Math.round((caught / tot) * 100) : 0 };
-  });
+  const FORM_NAMES: Record<string, string> = {
+    ALOLA: "FORMES D'ALOLA", GALAR: "FORMES DE GALAR",
+    HISUI: "FORMES DE HISUI", PALDEA: "FORMES DE PALDEA",
+  };
+  const regionStats = [
+    ...getAllRegions().map((r) => {
+      const name   = r.region.replace(/^\d+[bB]?\s*-\s*/, "");
+      const caught = r.pokemons.filter((p) => caughtIdSet.has(p.id)).length;
+      const tot    = r.pokemons.length;
+      return { name, caught, total: tot, pct: tot > 0 ? Math.round((caught / tot) * 100) : 0 };
+    }),
+    ...getRegionalForms().map((f) => {
+      const name   = FORM_NAMES[f.form] ?? f.form;
+      const caught = f.pokemons.filter((p) => caughtIdSet.has(p.id)).length;
+      const tot    = f.pokemons.length;
+      return { name, caught, total: tot, pct: tot > 0 ? Math.round((caught / tot) * 100) : 0 };
+    }),
+  ];
 
   // Pokémon favori
   const favPokemon     = user.favoritePokemonId ? getPokemonById(user.favoritePokemonId) : null;
@@ -220,6 +232,16 @@ export default async function ProfilePage() {
             <Settings className="size-4" />
             Paramètres
           </Link>
+
+          {user.hunterName && (
+            <Link
+              href={`/dresseur/${user.hunterName}`}
+              className="inline-flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-medium bg-muted/40 hover:bg-muted/70 border border-border/50 hover:border-border transition-all"
+            >
+              <Globe className="size-4" />
+              Profil public
+            </Link>
+          )}
 
           {isAdmin && (
             <Link

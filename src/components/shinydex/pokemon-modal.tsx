@@ -14,9 +14,11 @@ interface PokemonModalProps {
   onClose: () => void;
   allPokemonList: Pokemon[];
   onNavigate: (pokemon: Pokemon) => void;
+  zIndex?: string;
+  compact?: boolean;
 }
 
-export function PokemonModal({ isOpen, pokemon, onClose, allPokemonList, onNavigate }: PokemonModalProps) {
+export function PokemonModal({ isOpen, pokemon, onClose, allPokemonList, onNavigate, zIndex = "z-50", compact = false }: PokemonModalProps) {
   const [selectedForm, setSelectedForm] = useState<PokemonFormType | null>(null);
   const [currentPokemon, setCurrentPokemon] = useState<Pokemon | null>(pokemon);
   const [originalPokemon, setOriginalPokemon] = useState<Pokemon | null>(pokemon);
@@ -84,11 +86,11 @@ export function PokemonModal({ isOpen, pokemon, onClose, allPokemonList, onNavig
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center p-6 bg-black/80 backdrop-blur-sm"
+      className={`fixed inset-0 ${zIndex} flex items-center justify-center p-6 bg-black/80 backdrop-blur-sm`}
       onClick={onClose}
     >
       <div
-        className="relative w-full max-w-[80vw] h-[90vh] pokedex-screen flex flex-col"
+        className={`relative w-full pokedex-screen flex flex-col ${compact ? "max-w-[68vw] h-[82vh]" : "max-w-[80vw] h-[90vh]"}`}
         onClick={(e) => e.stopPropagation()}
       >
         {/* Bouton fermer */}
@@ -158,7 +160,7 @@ export function PokemonModal({ isOpen, pokemon, onClose, allPokemonList, onNavig
 
             {/* Image */}
             <div className="flex items-center justify-center">
-              <div className="relative h-[55vh] aspect-square pokemon-card-bg rounded-xl border-2 pokemon-card-border shadow-lg overflow-hidden">
+              <div className={`relative aspect-square pokemon-card-bg rounded-xl border-2 pokemon-card-border shadow-lg overflow-hidden ${compact ? "h-[44vh]" : "h-[55vh]"}`}>
                 <Image
                   src={imagePath}
                   alt={currentPokemon.name}

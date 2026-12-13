@@ -16,7 +16,7 @@ import { DEFAULT_AVATAR_BACKGROUND } from "@/lib/avatar-backgrounds";
 const MENU_ITEMS = [
   { label: "Mon profil",    href: "/profile"   },
   { label: "Mon Shinydex",  href: "/shinydex/perso" },
-  { label: "Mes amis",      href: "/friends"   },
+  { label: "Mes amis",      href: "/amis"      },
   { label: "Paramètres",    href: "/settings"  },
   { label: "Aide & Contact",href: "/help"      },
 ] as const;

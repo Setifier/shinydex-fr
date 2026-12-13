@@ -16,6 +16,12 @@ enum UserRole {
   ADMIN
 }
 
+enum FriendshipStatus {
+  PENDING
+  ACCEPTED
+  DECLINED
+}
+
 model Post {
   id        String   @id @default(uuid())
   createdAt DateTime @default(now())
@@ -63,10 +69,12 @@ model User {
   shinydexDesign      String?    @default("classic")
   onboardingCompleted Boolean    @default(false)
 
-  sessions      Session[]
-  accounts      Account[]
-  posts         Post[]
-  caughtPokemon CaughtPokemon[]
+  sessions               Session[]
+  accounts               Account[]
+  posts                  Post[]
+  caughtPokemon          CaughtPokemon[]
+  sentFriendRequests     Friendship[] @relation("SentFriendRequests")
+  receivedFriendRequests Friendship[] @relation("ReceivedFriendRequests")
 
   @@map("users")
 }
@@ -120,6 +128,23 @@ model Verification {
   expiresAt  DateTime
 
   @@map("verifications")
+}
+
+model Friendship {
+  id         String           @id @default(uuid())
+  createdAt  DateTime         @default(now())
+  updatedAt  DateTime         @updatedAt
+  senderId   String
+  receiverId String
+  status     FriendshipStatus @default(PENDING)
+
+  sender   User @relation("SentFriendRequests",     fields: [senderId],   references: [id], onDelete: Cascade)
+  receiver User @relation("ReceivedFriendRequests", fields: [receiverId], references: [id], onDelete: Cascade)
+
+  @@unique([senderId, receiverId])
+  @@index([receiverId])
+  @@index([senderId])
+  @@map("friendships")
 }
 
 model CaughtPokemon {
