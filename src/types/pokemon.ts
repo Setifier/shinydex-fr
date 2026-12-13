@@ -133,7 +133,6 @@ export const ALL_REGIONS: RegionName[] = [
   "5 - UNYS",
   "6 - KALOS",
   "7 - ALOLA",
-  "7B - INCONNUE",
   "8 - GALAR",
   "8B - HISUI",
   "9 - PALDEA",

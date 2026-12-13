@@ -1,7 +1,7 @@
 import { getSessionCookie } from "better-auth/cookies";
 import { NextRequest, NextResponse } from "next/server";
 
-const protectedRoutes = ["/profile", "/settings", "/shinydex/perso"];
+const protectedRoutes = ["/profile", "/settings", "/shinydex/perso", "/amis"];
 const adminRoutes = ["/admin"];
 
 async function fetchSession(req: NextRequest) {
@@ -44,7 +44,8 @@ export async function middleware(req: NextRequest) {
       return NextResponse.redirect(new URL("/auth/login", req.url));
     }
 
-    if (!session.user.onboardingCompleted) {
+    // Compte incomplet : onboarding non terminé OU données d'étape 1 manquantes
+    if (!session.user.onboardingCompleted || !session.user.hunterName) {
       return NextResponse.redirect(new URL("/onboarding", req.url));
     }
 
@@ -60,7 +61,8 @@ export async function middleware(req: NextRequest) {
       return NextResponse.redirect(new URL("/auth/login", req.url));
     }
 
-    if (session.user.onboardingCompleted) {
+    // Ne rediriger vers le profil que si le compte est vraiment complet
+    if (session.user.onboardingCompleted && session.user.hunterName) {
       return NextResponse.redirect(new URL("/profile", req.url));
     }
   }
@@ -69,7 +71,7 @@ export async function middleware(req: NextRequest) {
   if (isOnAuthRoute && isLoggedIn) {
     const session = await fetchSession(req);
     if (session) {
-      if (session.user.onboardingCompleted) {
+      if (session.user.onboardingCompleted && session.user.hunterName) {
         return NextResponse.redirect(new URL("/profile", req.url));
       }
       return NextResponse.redirect(new URL("/onboarding", req.url));

@@ -14,11 +14,11 @@ export const BIO_PHRASES: BioPhrase[] = [
   },
   {
     id: "bp03",
-    text: "Chaque chromatique capturé raconte une histoire de patience et de persévérance.",
+    text: "Chaque chromatique capturé raconte une histoire de patience et de persévérance, ou de chance...",
   },
   {
     id: "bp04",
-    text: "Le son d'une console qui s'ouvre m'emmène instantanément dans un autre monde.",
+    text: "Quand j'allume ma console, c'est comme si je replongeais dans un monde où tout est possible, même les rencontres les plus improbables.",
   },
   {
     id: "bp05",
@@ -66,7 +66,7 @@ export const BIO_PHRASES: BioPhrase[] = [
   },
   {
     id: "bp16",
-    text: "Les donjons mystérieux m'ont appris que même les Pokémon peuvent être des héros.",
+    text: "Je suis fier de faire partie d'une communauté qui partage la même passion pour les Pokémon chromatiques.",
   },
   {
     id: "bp17",

@@ -1,7 +1,6 @@
 "use client";
 
 import { useState, useMemo } from "react";
-import { useRouter } from "next/navigation";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
 import { OnboardingLayout } from "./onboarding-layout";
@@ -17,7 +16,6 @@ interface Step4ShinydexProps {
 }
 
 export function Step4Shinydex({ onBack }: Step4ShinydexProps) {
-  const router = useRouter();
   const [view, setView] = useState<"regions" | "forms">("regions");
   const [shinydexDesign, setShinydexDesign] = useState("classic");
   const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
@@ -83,7 +81,7 @@ export function Step4Shinydex({ onBack }: Step4ShinydexProps) {
     }
 
     toast.success("Bienvenue sur Shinydex !");
-    router.push("/profile");
+    window.location.href = "/profile";
   };
 
   const handleSkip = async () => {
@@ -96,7 +94,7 @@ export function Step4Shinydex({ onBack }: Step4ShinydexProps) {
     }
 
     toast.success("Bienvenue sur Shinydex !");
-    router.push("/profile");
+    window.location.href = "/profile";
   };
 
   return (

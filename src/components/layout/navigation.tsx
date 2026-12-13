@@ -5,11 +5,13 @@ import Link from "next/link";
 import Image from "next/image";
 import { useSession } from "@/lib/auth-client";
 import { UserMenu } from "./user-menu";
+import { OnboardingNav } from "./onboarding-nav";
 import { Button } from "@/components/ui/button";
 
 export function Navigation() {
   const { data: session, isPending } = useSession();
   const [scrolled, setScrolled] = useState(false);
+  const isOnboarding = !!session && !session.user.onboardingCompleted;
 
   useEffect(() => {
     const onScroll = () => setScrolled(window.scrollY > 50);
@@ -37,13 +39,15 @@ export function Navigation() {
           />
         </Link>
 
-        {/* Center — Links */}
-        <nav className="hidden md:flex items-center gap-1">
-          <NavLink href="/">Accueil</NavLink>
-          <NavLink href="/shinydex">Shinydex</NavLink>
-          <NavLink href="/guide">Guide</NavLink>
-          <NavLink href="/support">Nous soutenir</NavLink>
-        </nav>
+        {/* Center — Links (masqués pendant l'onboarding) */}
+        {!isOnboarding && (
+          <nav className="hidden md:flex items-center gap-1">
+            <NavLink href="/">Accueil</NavLink>
+            <NavLink href="/shinydex">Shinydex</NavLink>
+            <NavLink href="/guide">Guide</NavLink>
+            <NavLink href="/support">Nous soutenir</NavLink>
+          </nav>
+        )}
 
         {/* Right — Auth */}
         <div className="flex items-center gap-3">
@@ -60,7 +64,8 @@ export function Navigation() {
               </Button>
             </>
           )}
-          {!isPending && session && <UserMenu />}
+          {!isPending && isOnboarding && <OnboardingNav />}
+          {!isPending && session && !isOnboarding && <UserMenu />}
         </div>
       </div>
     </nav>
