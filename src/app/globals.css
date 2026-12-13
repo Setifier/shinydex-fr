@@ -176,8 +176,28 @@
   }
 
   /* Empêche le caret texte clignotant sur tous les éléments non éditables */
-  *:not(input):not(textarea):not([contenteditable="true"]):not([contenteditable=""]) {
+  * {
     caret-color: transparent;
+  }
+
+  /* Rétablit le caret sur les éléments éditables */
+  input,
+  textarea,
+  [contenteditable="true"],
+  [contenteditable=""] {
+    caret-color: auto;
+  }
+
+  /* Curseur pointer sur tous les éléments cliquables */
+  button,
+  [role="button"],
+  a,
+  select,
+  label[for],
+  [type="checkbox"],
+  [type="radio"],
+  summary {
+    cursor: pointer;
   }
 
   body {
