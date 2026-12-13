@@ -60,7 +60,7 @@ export const ResetPasswordForm = ({ token }: { token: string }) => {
               value={password}
               onChange={(e) => setPassword(e.target.value)}
             />
-            <PasswordRequirements password={password} />
+            <PasswordRequirements password={password} visible={password.length > 0} />
           </div>
           <div className="space-y-2">
             <Label htmlFor="confirmPassword" className="text-base font-medium">

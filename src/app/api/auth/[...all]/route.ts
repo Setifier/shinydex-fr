@@ -55,4 +55,8 @@ async function POST(req: NextRequest) {
   return originalPOST(req);
 }
 
+export async function OPTIONS(req: NextRequest) {
+  return auth.handler(req);
+}
+
 export { POST, GET };

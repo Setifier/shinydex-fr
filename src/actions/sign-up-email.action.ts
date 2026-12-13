@@ -8,9 +8,6 @@ import { getSocialProviders } from "@/lib/account-providers";
 import type { AuthActionResult } from "@/types/auth-action-result";
 
 export async function signUpEmailAction(formData: FormData): Promise<AuthActionResult> {
-  const name = String(formData.get("name"));
-  if (!name) return { error: "Veuillez renseigner un nom de dresseur" };
-
   const email = String(formData.get("email"));
   if (!email) return { error: "Veuillez renseigner une adresse mail" };
 
@@ -19,6 +16,9 @@ export async function signUpEmailAction(formData: FormData): Promise<AuthActionR
 
   const passwordError = validatePassword(password);
   if (passwordError) return { error: passwordError };
+
+  // Nom temporaire — sera défini pendant l'onboarding
+  const name = email.split("@")[0];
 
   try {
     await auth.api.signUpEmail({

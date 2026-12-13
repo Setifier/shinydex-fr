@@ -7,6 +7,7 @@ import { Label } from "@radix-ui/react-label";
 import { toast } from "sonner";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
+import { Eye, EyeOff } from "lucide-react";
 import { signUpEmailAction } from "@/actions/sign-up-email.action";
 import { PasswordRequirements } from "@/components/password-requirements";
 import { signIn } from "@/lib/auth-client";
@@ -15,6 +16,11 @@ import type { AuthActionResult } from "@/types/auth-action-result";
 export const RegisterForm = () => {
   const [isPending, setIsPending] = useState(false);
   const [password, setPassword] = useState("");
+  const [passwordFocused, setPasswordFocused] = useState(false);
+  const [showPassword, setShowPassword] = useState(false);
+  const [confirmPassword, setConfirmPassword] = useState("");
+  const [showConfirm, setShowConfirm] = useState(false);
+  const [passwordMismatch, setPasswordMismatch] = useState(false);
   const [accountConflict, setAccountConflict] = useState<AuthActionResult["accountConflict"]>();
 
   const router = useRouter();
@@ -22,6 +28,13 @@ export const RegisterForm = () => {
   async function handleSubmit(evt: React.FormEvent<HTMLFormElement>) {
     evt.preventDefault();
     setAccountConflict(undefined);
+    setPasswordMismatch(false);
+
+    if (password !== confirmPassword) {
+      setPasswordMismatch(true);
+      return;
+    }
+
     setIsPending(true);
 
     const formData = new FormData(evt.target as HTMLFormElement);
@@ -43,22 +56,54 @@ export const RegisterForm = () => {
 
   return (
     <div className="w-full space-y-4">
-      <form onSubmit={handleSubmit} className="flex w-full flex-col gap-4">
+      <form onSubmit={handleSubmit} className="flex w-full flex-col gap-6">
         <div className="w-full space-y-3">
-          <Label htmlFor="name">Nom de dresseur</Label>
-          <Input id="name" type="text" name="name" className="w-full" />
           <Label htmlFor="email">Adresse mail</Label>
           <Input id="email" type="email" name="email" className="w-full" />
           <Label htmlFor="password">Mot de passe</Label>
-          <Input
-            id="password"
-            type="password"
-            name="password"
-            className="w-full"
-            value={password}
-            onChange={(e) => setPassword(e.target.value)}
-          />
-          <PasswordRequirements password={password} />
+          <div className="relative">
+            <Input
+              id="password"
+              type={showPassword ? "text" : "password"}
+              name="password"
+              className="w-full pr-10"
+              value={password}
+              onChange={(e) => setPassword(e.target.value)}
+              onFocus={() => setPasswordFocused(true)}
+              onBlur={() => setPasswordFocused(false)}
+            />
+            <button
+              type="button"
+              tabIndex={-1}
+              onClick={() => setShowPassword((v) => !v)}
+              className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground transition-colors"
+            >
+              {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+            </button>
+          </div>
+          <PasswordRequirements password={password} visible={passwordFocused || password.length > 0} />
+          <Label htmlFor="confirmPassword">Confirmer le mot de passe</Label>
+          <div className="relative">
+            <Input
+              id="confirmPassword"
+              type={showConfirm ? "text" : "password"}
+              name="confirmPassword"
+              className="w-full pr-10"
+              value={confirmPassword}
+              onChange={(e) => setConfirmPassword(e.target.value)}
+            />
+            <button
+              type="button"
+              tabIndex={-1}
+              onClick={() => setShowConfirm((v) => !v)}
+              className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground transition-colors"
+            >
+              {showConfirm ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+            </button>
+          </div>
+          {passwordMismatch && (
+            <p className="text-sm text-destructive">Les mots de passe ne correspondent pas.</p>
+          )}
         </div>
 
         <Button
