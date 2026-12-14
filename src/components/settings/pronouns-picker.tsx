@@ -4,13 +4,7 @@ import { useState, useTransition } from "react";
 import { toast } from "sonner";
 import { cn } from "@/lib/utils";
 import { updatePublicProfileAction } from "@/actions/update-public-profile.action";
-
-const PRONOUNS_OPTIONS = [
-  { value: "il/lui",         label: "il / lui" },
-  { value: "elle",           label: "elle / la" },
-  { value: "iel",            label: "iel / ellui" },
-  { value: "non-specifie",   label: "Non précisé" },
-] as const;
+import { PRONOUNS_OPTIONS, type PronounsValue } from "@/lib/pronouns";
 
 interface PronounsPickerProps {
   initialValue: string | null;
@@ -20,12 +14,16 @@ export function PronounsPicker({ initialValue }: PronounsPickerProps) {
   const [value, setValue] = useState<string | null>(initialValue);
   const [isPending, startTransition] = useTransition();
 
-  const handleSelect = (v: string) => {
+  const handleSelect = (v: PronounsValue) => {
+    const previous = value;
     const next = value === v ? null : v;
     setValue(next);
     startTransition(async () => {
       const res = await updatePublicProfileAction({ pronouns: next });
-      if (res.error) toast.error(res.error);
+      if (res.error) {
+        setValue(previous);
+        toast.error(res.error);
+      }
     });
   };
 

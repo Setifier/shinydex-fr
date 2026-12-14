@@ -49,7 +49,7 @@ export const LoginForm = () => {
         <div className="w-full space-y-3">
           <div className="space-y-2">
             <Label htmlFor="email" className="text-base font-medium">
-              Surnom ou Adresse Mail :
+              Adresse mail :
             </Label>
             <Input
               id="email"

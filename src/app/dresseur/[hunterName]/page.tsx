@@ -21,6 +21,8 @@ import {
   getRegionalForms,
 } from "@/lib/pokemon-data";
 import { DEFAULT_AVATAR } from "@/lib/avatars";
+import { getRegionLabel } from "@/lib/regions";
+import { getPronounsLabel } from "@/lib/pronouns";
 
 const ROLE_LABELS: Record<string, { label: string; color: string }> = {
   USER:      { label: "Dresseur",    color: "bg-slate-700/60 text-slate-300 border-slate-600/40" },
@@ -28,12 +30,6 @@ const ROLE_LABELS: Record<string, { label: string; color: string }> = {
   MODERATOR: { label: "Modérateur",  color: "bg-purple-900/40 text-purple-300 border-purple-600/40" },
   STAR:      { label: "Vedette",     color: "bg-yellow-900/40 text-yellow-300 border-yellow-600/40" },
   ADMIN:     { label: "Admin",       color: "bg-red-900/40 text-red-300 border-red-600/40" },
-};
-
-const REGION_LABELS: Record<string, string> = {
-  kanto: "Kanto", johto: "Johto", hoenn: "Hoenn", sinnoh: "Sinnoh",
-  unys: "Unys", kalos: "Kalos", alola: "Alola", galar: "Galar",
-  hisui: "Hisui", paldea: "Paldea",
 };
 
 const TYPE_COLORS: Record<string, { bg: string; text: string }> = {
@@ -73,11 +69,16 @@ export default async function PublicProfilePage({
 }: {
   params: Promise<{ hunterName: string }>;
 }) {
-  const { hunterName } = await params;
+  const { hunterName: rawHunterName } = await params;
+  const hunterName = decodeURIComponent(rawHunterName);
+  if (hunterName.length > 30) notFound();
 
-  // Récupérer le profil public
+  // Récupérer le profil public (insensible à la casse : /dresseur/sacha = /dresseur/Sacha)
   const profileUser = await prisma.user.findFirst({
-    where: { hunterName },
+    where: {
+      hunterName: { equals: hunterName, mode: "insensitive" },
+      onboardingCompleted: true,
+    },
     select: {
       id: true,
       hunterName: true,
@@ -227,9 +228,8 @@ export default async function PublicProfilePage({
     ? { id: favPokemonRaw.id, name: favPokemonRaw.name, imagePath: getImagePath(favPokemonRaw.image), types: favPokemonRaw.types as string[] }
     : null;
 
-  const regionLabel = profileUser.favoriteRegion
-    ? (REGION_LABELS[profileUser.favoriteRegion.toLowerCase()] ?? profileUser.favoriteRegion)
-    : null;
+  const regionLabel = getRegionLabel(profileUser.favoriteRegion);
+  const pronounsLabel = getPronounsLabel(profileUser.pronouns);
 
   const gameLabel = profileUser.favoriteGame
     ? (POKEMON_GAMES.find((g) => g.id === profileUser.favoriteGame)?.name ?? null)
@@ -250,8 +250,8 @@ export default async function PublicProfilePage({
               <h1 className="text-2xl font-heading tracking-tight">
                 {profileUser.hunterName}
               </h1>
-              {profileUser.pronouns && (
-                <p className="text-sm text-muted-foreground mt-0.5">{profileUser.pronouns}</p>
+              {pronounsLabel && (
+                <p className="text-sm text-muted-foreground mt-0.5">{pronounsLabel}</p>
               )}
             </div>
 

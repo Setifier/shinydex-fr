@@ -9,7 +9,7 @@ import { RegionSelector } from "./region-selector";
 import { onboardingStep2Action } from "@/actions/onboarding-step2.action";
 import { getPokemonById } from "@/lib/pokemon-data";
 import type { Pokemon } from "@/types/pokemon";
-import type { RegionName } from "@/types/pokemon";
+import { normalizeRegionKey, type FavoriteRegionKey } from "@/lib/regions";
 
 interface Step2PreferencesProps {
   onNext: (data: { favoritePokemonId: string | null; favoriteRegion: string | null }) => void;
@@ -21,8 +21,8 @@ export function Step2Preferences({ onNext, onBack, initialData }: Step2Preferenc
   const [favoritePokemon, setFavoritePokemon] = useState<Pokemon | null>(
     initialData?.favoritePokemonId ? getPokemonById(initialData.favoritePokemonId) ?? null : null
   );
-  const [favoriteRegion, setFavoriteRegion] = useState<RegionName | null>(
-    (initialData?.favoriteRegion as RegionName) ?? null
+  const [favoriteRegion, setFavoriteRegion] = useState<FavoriteRegionKey | null>(
+    normalizeRegionKey(initialData?.favoriteRegion)
   );
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);

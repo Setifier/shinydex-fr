@@ -4,40 +4,32 @@ import { useState, useTransition } from "react";
 import { toast } from "sonner";
 import { cn } from "@/lib/utils";
 import { updateProfilePrefsAction } from "@/actions/update-profile-prefs.action";
-
-const REGION_OPTIONS = [
-  { value: "kanto",  label: "Kanto",  gen: "Gén. I"    },
-  { value: "johto",  label: "Johto",  gen: "Gén. II"   },
-  { value: "hoenn",  label: "Hoenn",  gen: "Gén. III"  },
-  { value: "sinnoh", label: "Sinnoh", gen: "Gén. IV"   },
-  { value: "unys",   label: "Unys",   gen: "Gén. V"    },
-  { value: "kalos",  label: "Kalos",  gen: "Gén. VI"   },
-  { value: "alola",  label: "Alola",  gen: "Gén. VII"  },
-  { value: "galar",  label: "Galar",  gen: "Gén. VIII" },
-  { value: "hisui",  label: "Hisui",  gen: "Lég. Arceus" },
-  { value: "paldea", label: "Paldea", gen: "Gén. IX"   },
-];
+import { FAVORITE_REGIONS, normalizeRegionKey, type FavoriteRegionKey } from "@/lib/regions";
 
 interface FavoriteRegionSettingProps {
   initialRegion: string | null;
 }
 
 export function FavoriteRegionSetting({ initialRegion }: FavoriteRegionSettingProps) {
-  const [region, setRegion] = useState<string | null>(initialRegion);
+  const [region, setRegion] = useState<FavoriteRegionKey | null>(normalizeRegionKey(initialRegion));
   const [isPending, startTransition] = useTransition();
 
-  const handleSelect = (value: string) => {
+  const handleSelect = (value: FavoriteRegionKey) => {
+    const previous = region;
     const next = region === value ? null : value;
     setRegion(next);
     startTransition(async () => {
       const res = await updateProfilePrefsAction({ favoriteRegion: next });
-      if (res.error) toast.error(res.error);
+      if (res.error) {
+        setRegion(previous);
+        toast.error(res.error);
+      }
     });
   };
 
   return (
     <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
-      {REGION_OPTIONS.map((opt) => {
+      {FAVORITE_REGIONS.map((opt) => {
         const isSelected = region === opt.value;
         return (
           <button

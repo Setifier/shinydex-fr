@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect, useRef, useTransition, useMemo } from "react";
+import { useState, useEffect, useRef, useTransition } from "react";
 import { createPortal } from "react-dom";
 import Image from "next/image";
 import { X, Search, Star } from "lucide-react";
@@ -11,6 +11,7 @@ import { searchPokemonAction, type PokemonSearchResult } from "@/actions/search-
 import { ShinydexDesignPicker } from "@/components/shinydex/shinydex-design-picker";
 import { SHINYDEX_DESIGNS } from "@/lib/shinydex-designs";
 import { POKEMON_GAMES, SERIES_LABELS, SERIES_COLORS, type GameSeries } from "@/lib/pokemon-games";
+import { FAVORITE_REGIONS, getRegionLabel, normalizeRegionKey, type FavoriteRegionKey } from "@/lib/regions";
 
 const TYPE_COLORS: Record<string, { bg: string; text: string }> = {
   Acier:    { bg: "#B7B7CE", text: "#2a2a3a" },
@@ -32,25 +33,6 @@ const TYPE_COLORS: Record<string, { bg: string; text: string }> = {
   Ténèbres: { bg: "#705746", text: "#fff"    },
   Vol:      { bg: "#A98FF3", text: "#1a0a3a" },
 };
-
-const REGION_LABELS: Record<string, string> = {
-  kanto: "Kanto", johto: "Johto", hoenn: "Hoenn", sinnoh: "Sinnoh",
-  unys: "Unys", kalos: "Kalos", alola: "Alola", galar: "Galar",
-  hisui: "Hisui", paldea: "Paldea",
-};
-
-const REGION_OPTIONS = [
-  { value: "kanto",  label: "Kanto",  gen: "Gén. I"    },
-  { value: "johto",  label: "Johto",  gen: "Gén. II"   },
-  { value: "hoenn",  label: "Hoenn",  gen: "Gén. III"  },
-  { value: "sinnoh", label: "Sinnoh", gen: "Gén. IV"   },
-  { value: "unys",   label: "Unys",   gen: "Gén. V"    },
-  { value: "kalos",  label: "Kalos",  gen: "Gén. VI"   },
-  { value: "alola",  label: "Alola",  gen: "Gén. VII"  },
-  { value: "galar",  label: "Galar",  gen: "Gén. VIII" },
-  { value: "hisui",  label: "Hisui",  gen: "Gén. IX*"  },
-  { value: "paldea", label: "Paldea", gen: "Gén. IX"   },
-];
 
 interface RegionStat {
   name: string;
@@ -112,7 +94,7 @@ export function ProfileInteractive({
   const [mounted, setMounted]   = useState(false);
   const [modal, setModal]       = useState<"stats" | "pokemon" | "region" | "game" | "design" | null>(null);
   const [favPokemon, setFavPokemon] = useState(initialFavPokemon);
-  const [region, setRegion]     = useState(initialRegion);
+  const [region, setRegion]     = useState<FavoriteRegionKey | null>(normalizeRegionKey(initialRegion));
   const [game, setGame]         = useState(initialGame);
   const [design, setDesign]     = useState(initialDesign);
   const [searchQuery, setSearchQuery] = useState("");
@@ -147,7 +129,7 @@ export function ProfileInteractive({
   };
 
   const designLabel = SHINYDEX_DESIGNS.find(d => d.value === design)?.label ?? "Classique";
-  const regionLabel = region ? (REGION_LABELS[region.toLowerCase()] ?? region) : null;
+  const regionLabel = getRegionLabel(region);
   const gameLabel   = game   ? (POKEMON_GAMES.find(g => g.id === game)?.name ?? null) : null;
 
   const handlePokemonSelect = async (pokemon: PokemonSearchResult) => {
@@ -156,7 +138,7 @@ export function ProfileInteractive({
     await updateProfilePrefsAction({ favoritePokemonId: pokemon.id });
   };
 
-  const handleRegionSelect = async (value: string) => {
+  const handleRegionSelect = async (value: FavoriteRegionKey) => {
     setRegion(value);
     closeModal();
     await updateProfilePrefsAction({ favoriteRegion: value });
@@ -429,8 +411,8 @@ export function ProfileInteractive({
                   <h2 className="text-lg font-heading text-foreground">Région favorite</h2>
                 </div>
                 <div className="p-4 grid grid-cols-2 gap-2 max-h-[60vh] overflow-y-auto">
-                  {REGION_OPTIONS.map(opt => {
-                    const isSelected = region?.toLowerCase() === opt.value;
+                  {FAVORITE_REGIONS.map(opt => {
+                    const isSelected = region === opt.value;
                     return (
                       <button
                         key={opt.value}
