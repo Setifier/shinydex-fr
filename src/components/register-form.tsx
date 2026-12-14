@@ -115,6 +115,18 @@ export const RegisterForm = () => {
         >
           S&apos;inscrire avec un Email
         </Button>
+
+        <p className="text-xs text-center text-muted-foreground leading-relaxed">
+          En créant un compte, vous acceptez les{" "}
+          <Link href="/cgu" className="underline underline-offset-2 hover:text-foreground">
+            conditions d&apos;utilisation
+          </Link>{" "}
+          et la{" "}
+          <Link href="/confidentialite" className="underline underline-offset-2 hover:text-foreground">
+            politique de confidentialité
+          </Link>
+          .
+        </p>
       </form>
 
       {accountConflict && (
@@ -141,7 +153,7 @@ export const RegisterForm = () => {
           </div>
           <p className="text-xs text-amber-600">
             Ou{" "}
-            <Link href="/login" className="underline hover:text-amber-800">
+            <Link href="/auth/login" className="underline hover:text-amber-800">
               connectez-vous à votre compte existant
             </Link>
           </p>

@@ -42,8 +42,9 @@ export function Footer() {
               <h4 className="text-sm font-semibold uppercase tracking-wider text-foreground pb-2">
                 Légal
               </h4>
-              <FooterLink href="/conditions">Conditions</FooterLink>
-              <FooterLink href="/politique">Confidentialité</FooterLink>
+              <FooterLink href="/mentions-legales">Mentions légales</FooterLink>
+              <FooterLink href="/cgu">Conditions d&apos;utilisation</FooterLink>
+              <FooterLink href="/confidentialite">Confidentialité</FooterLink>
               <FooterLink href="/credits">Crédits</FooterLink>
             </div>
           </div>
@@ -63,7 +64,7 @@ export function Footer() {
             &copy; {new Date().getFullYear()} Shinydex. Tous droits réservés.
           </p>
           <p className="text-sm text-muted-foreground">
-            Pokémon et toutes les marques associées sont la propriété de Nintendo, Game Freak et The Pokémon Company.
+            Site de fans non officiel. Pokémon et toutes les marques associées sont la propriété de Nintendo, Creatures Inc., GAME FREAK inc. et The Pokémon Company.
           </p>
         </div>
       </div>

@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useEffect, useCallback } from "react";
+import Link from "next/link";
 import { Lock, X, Check } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -29,6 +30,7 @@ export function Step1Identity({ onNext, initialData }: Step1IdentityProps) {
   const [hunterName, setHunterName] = useState(initialData?.hunterName ?? "");
   const [birthDay, setBirthDay] = useState(initialData?.birthDay ?? "");
   const [birthMonth, setBirthMonth] = useState(initialData?.birthMonth ?? "");
+  const [acceptTerms, setAcceptTerms] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
 
@@ -79,7 +81,8 @@ export function Step1Identity({ onNext, initialData }: Step1IdentityProps) {
     !nameValidation &&
     nameAvailable === true &&
     birthDay !== "" &&
-    birthMonth !== "";
+    birthMonth !== "" &&
+    acceptTerms;
 
   const handleSubmit = async () => {
     if (!isValid) return;
@@ -90,6 +93,7 @@ export function Step1Identity({ onNext, initialData }: Step1IdentityProps) {
     formData.set("hunterName", formatted);
     formData.set("birthDay", birthDay);
     formData.set("birthMonth", birthMonth);
+    if (acceptTerms) formData.set("acceptTerms", "on");
 
     const result = await onboardingStep1Action(formData);
     if (result.error) {
@@ -188,6 +192,28 @@ export function Step1Identity({ onNext, initialData }: Step1IdentityProps) {
             </select>
           </div>
         </div>
+
+        {/* Conditions d'utilisation */}
+        <label className="flex items-start gap-3 text-sm leading-relaxed cursor-pointer">
+          <input
+            type="checkbox"
+            checked={acceptTerms}
+            onChange={(e) => setAcceptTerms(e.target.checked)}
+            className="mt-1 size-4 shrink-0 accent-[var(--primary)]"
+            required
+          />
+          <span className="text-muted-foreground">
+            J&apos;ai lu et j&apos;accepte les{" "}
+            <Link href="/cgu" target="_blank" className="text-primary underline underline-offset-2 hover:no-underline">
+              conditions d&apos;utilisation
+            </Link>{" "}
+            et la{" "}
+            <Link href="/confidentialite" target="_blank" className="text-primary underline underline-offset-2 hover:no-underline">
+              politique de confidentialité
+            </Link>
+            . J&apos;ai 15 ans ou plus, ou l&apos;accord d&apos;un parent.
+          </span>
+        </label>
 
         {error && <p className="text-sm text-destructive">{error}</p>}
 

@@ -1,82 +1,62 @@
-# Auth — Checklist Production
+# Sécurité & conformité — Checklist production
 
-> Document de suivi pour la mise en production de l'authentification Shinydex-fr.
-> Derniere mise a jour : 2026-02-13
-
----
-
-## P0 — Bloquant (avant mise en prod)
-
-- [x] **Rate limiting sur les endpoints auth**
-  - Implemente avec `@upstash/ratelimit` + `@upstash/redis`
-  - Routes protegees : sign-in (5/15min/IP), sign-up (3/h/IP), forget-password (3/h/email)
-  - Fichiers : `src/lib/rate-limit.ts`, `src/app/api/auth/[...all]/route.ts`
-  - **Action restante** : creer un projet Upstash Redis et renseigner `UPSTASH_REDIS_REST_URL` + `UPSTASH_REST_TOKEN` dans `.env`
-
-- [x] **Middleware admin — verification du role**
-  - Le middleware fetch `/api/auth/get-session` pour verifier `role === "ADMIN"` sur les routes `/admin/*`
-  - Les non-admins sont rediriges vers `/`
-  - Fichier : `src/middleware.ts`
-
-- [ ] **Variables d'environnement production**
-  - `BETTER_AUTH_URL` → mettre le domaine de prod (actuellement `http://localhost:3000`)
-  - `NEXT_PUBLIC_API_URL` → idem
-  - `BETTER_AUTH_SECRET` → regenerer un secret unique pour la prod (`openssl rand -base64 32`)
-  - Configurer les OAuth redirect URIs (Google, Discord) pour le domaine de prod
-  - Renseigner `UPSTASH_REDIS_REST_URL` + `UPSTASH_REST_TOKEN`
-
-- [x] **Secrets hors du repo Git**
-  - `.env*` est dans `.gitignore` (jamais commite)
-  - `.env.example` cree avec toutes les cles documentees
+> Dernière mise à jour : 2026-12-14
 
 ---
 
-## P1 — Important (a faire rapidement apres le lancement)
+## Avant la mise en production
 
-- [ ] **Security headers dans `next.config.ts`**
-  - `X-Frame-Options: DENY`
-  - `X-Content-Type-Options: nosniff`
-  - `Referrer-Policy: strict-origin-when-cross-origin`
-  - `Permissions-Policy: camera=(), microphone=(), geolocation=()`
-
-- [x] **Renforcer les regles de mot de passe**
-  - Minimum 8 caracteres + 1 chiffre + 1 caractere special
-  - Validation serveur (`password-validation.ts`) + UI temps reel (`PasswordRequirements`)
-  - Applique sur inscription et reset password
+- [ ] **Variables d'environnement de production** (voir `.env.example`)
+  - `BETTER_AUTH_URL`, `NEXT_PUBLIC_API_URL`, `BETTER_AUTH_TRUSTED_ORIGINS` → domaine de prod
+  - `BETTER_AUTH_SECRET` → nouveau secret dédié à la prod (`openssl rand -base64 32`)
+  - Redirect URIs OAuth (Google, Discord) configurées pour le domaine de prod
+  - `UPSTASH_REDIS_REST_URL` + `UPSTASH_REDIS_REST_TOKEN` (obligatoires en production)
+- [ ] **Fournisseur d'emails transactionnels** avec domaine vérifié (SPF, DKIM, DMARC) → variables `SMTP_*` et `EMAIL_FROM`
+- [ ] **Informations légales** à compléter dans `src/lib/site.ts` (éditeur, contact, régions des sous-traitants)
+- [ ] **Crédits** des sprites, avatars et données à compléter dans `src/app/(legal)/credits/page.tsx`
 
 ---
 
-## P2 — Peut attendre (post-launch)
+## En place
 
-- [ ] Account lockout apres X tentatives echouees
-- [ ] Monitoring d'erreurs (Sentry ou equivalent)
-- [ ] Elargir la whitelist de domaines email (actuellement : gmail, yahoo, outlook, icloud, hotmail)
-- [ ] 2FA / MFA
-- [ ] Page de gestion des sessions actives (voir / revoquer)
-- [ ] Logging des requetes auth pour detecter les attaques
-- [ ] CORS explicite sur les routes API
-- [ ] Notifications email en cas d'activite suspecte
+### Authentification
+- [x] Hachage Argon2id des mots de passe
+- [x] Vérification d'email obligatoire, flux mot de passe oublié / réinitialisation
+- [x] Connexion Google + Discord avec liaison de comptes
+- [x] Rate limiting Upstash (fenêtre glissante) sur les routes HTTP **et** les Server Actions : connexion (par IP et par email), inscription, mot de passe oublié, réinitialisation, renvoi de vérification
+- [x] IPv6 regroupées par préfixe /64 pour le rate limiting
+- [x] Réponse identique au « mot de passe oublié » que le compte existe ou non
+- [x] Adresses email jetables refusées à l'inscription
+- [x] Règles de mot de passe : 8 caractères, majuscule, chiffre, caractère spécial
+- [x] Sessions 30 jours, cookie HTTP-only
+- [x] Rôles (USER, EDITOR, MODERATOR, STAR, ADMIN), admin auto via `ADMIN_EMAILS`
+- [x] Middleware + vérification page + vérification action pour les routes admin
+- [x] Un admin ne peut pas modifier son propre rôle
+
+### Application
+- [x] Validation Zod de toutes les entrées des Server Actions (identifiants, listes fermées, longueurs)
+- [x] Limites anti-abus sur les mutations, recherches et demandes d'ami
+- [x] Contrainte d'unicité du nom de dresseur en base
+- [x] En-têtes de sécurité : CSP, HSTS (prod), X-Frame-Options, X-Content-Type-Options, Referrer-Policy, Permissions-Policy, COOP
+- [x] Emails : données échappées, version texte, fournisseur SMTP configurable
+- [x] Dépendances à jour des correctifs de sécurité (Next 15.5.29, better-auth 1.7, nodemailer 10)
+
+### RGPD
+- [x] Mentions légales, CGU, politique de confidentialité, crédits
+- [x] Acceptation des CGU obligatoire et horodatée (onboarding, couvre aussi Google/Discord)
+- [x] Mention d'âge : 15 ans ou accord parental
+- [x] Export des données (JSON) depuis Paramètres › Mon compte
+- [x] Suppression définitive du compte (cascade sur toutes les données)
+- [x] Cookies strictement nécessaires uniquement (pas de bannière requise)
 
 ---
 
-## Deja en place
+## Après le lancement
 
-- [x] Hashing Argon2 (parametres solides)
-- [x] Email verification obligatoire a l'inscription
-- [x] Flow complet : inscription → verification email → login
-- [x] Flow complet : mot de passe oublie → email reset → nouveau mot de passe
-- [x] Lien "Mot de passe oublie" sur le formulaire login
-- [x] Page "Verifie ta boite mail" apres inscription
-- [x] Connexion sociale Google + Discord
-- [x] Systeme de roles (USER, EDITOR, MODERATOR, STAR, ADMIN)
-- [x] Admin plugin Better-Auth avec access control
-- [x] Systeme de ban dans le schema Prisma (banned, banReason, banExpires)
-- [x] Tracking IP + user agent dans les sessions
-- [x] Session 30 jours avec cookie HTTP-only
-- [x] Sign-out avec feedback toast
-- [x] Middleware routes protegees (profile, admin) avec verification role admin
-- [x] Redirection auth → profile si deja connecte
-- [x] Hook validation domaine email a l'inscription
-- [x] Auto-attribution role ADMIN via ADMIN_EMAILS
-- [x] Rate limiting sur sign-in, sign-up, forget-password (Upstash)
-- [x] `.env.example` avec documentation des variables
+- [ ] Migrations Prisma versionnées (remplacer `db push`)
+- [ ] Monitoring d'erreurs (Sentry ou équivalent)
+- [ ] Changement de mot de passe et d'email depuis les paramètres
+- [ ] Page de gestion des sessions actives
+- [ ] 2FA
+- [ ] Héberger les drapeaux localement (supprimer l'appel à flagcdn.com)
+- [ ] Next 16 et Prisma 7 (vulnérabilités résiduelles limitées aux outils de build)

@@ -2,8 +2,10 @@ import { auth } from "@/lib/auth";
 import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { prisma } from "@/lib/prisma";
+import { Download } from "lucide-react";
 import { SignOutButton } from "@/components/sign-out-button";
 import { Badge } from "@/components/ui/badge";
+import { DeleteAccountDialog } from "@/components/settings/delete-account-dialog";
 
 export default async function SettingsComptePage() {
   const session = await auth.api.getSession({ headers: await headers() });
@@ -14,6 +16,7 @@ export default async function SettingsComptePage() {
     select: {
       email: true,
       emailVerified: true,
+      hunterName: true,
       accounts: { select: { providerId: true } },
     },
   });
@@ -89,16 +92,43 @@ export default async function SettingsComptePage() {
         </div>
       </section>
 
+      {/* Mes données */}
+      <section className="space-y-3">
+        <h3 className="text-sm font-medium border-b border-border pb-2">Mes données</h3>
+        <div className="flex flex-wrap items-center justify-between gap-4 rounded-lg border border-border p-4">
+          <div>
+            <p className="text-sm font-medium">Télécharger mes données</p>
+            <p className="text-xs text-muted-foreground mt-0.5">
+              Profil, collection et amis au format JSON.
+            </p>
+          </div>
+          <a
+            href="/api/account/export"
+            download
+            className="inline-flex items-center gap-2 rounded-md border border-border px-3 py-1.5 text-sm font-medium hover:bg-muted transition-colors"
+          >
+            <Download className="size-4" />
+            Télécharger
+          </a>
+        </div>
+      </section>
+
       {/* Zone dangereuse */}
       <section className="space-y-3">
         <h3 className="text-sm font-medium border-b border-destructive/40 pb-2 text-destructive">
           Zone dangereuse
         </h3>
-        <div className="rounded-lg border border-destructive/30 p-4">
-          <p className="text-sm font-medium">Supprimer mon compte</p>
-          <p className="text-xs text-muted-foreground mt-0.5">
-            La suppression de compte sera disponible prochainement. Cette action est irréversible.
-          </p>
+        <div className="flex flex-wrap items-center justify-between gap-4 rounded-lg border border-destructive/30 p-4">
+          <div>
+            <p className="text-sm font-medium">Supprimer mon compte</p>
+            <p className="text-xs text-muted-foreground mt-0.5">
+              Efface définitivement votre compte et toutes vos données. Action irréversible.
+            </p>
+          </div>
+          <DeleteAccountDialog
+            confirmationText={user?.hunterName ?? user?.email ?? ""}
+            requiresPassword={hasPassword}
+          />
         </div>
       </section>
     </div>

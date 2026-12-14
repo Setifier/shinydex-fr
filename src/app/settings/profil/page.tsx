@@ -11,6 +11,7 @@ import { VisibilityToggle } from "@/components/settings/visibility-toggle";
 import { FavoritePokemonSetting } from "@/components/settings/favorite-pokemon-setting";
 import { FavoriteRegionSetting } from "@/components/settings/favorite-region-setting";
 import { getPokemonById, getImagePath } from "@/lib/pokemon-data";
+import { ContactEmail } from "@/components/legal/legal-page";
 
 export default async function SettingsProfilPage() {
   const session = await auth.api.getSession({ headers: await headers() });
@@ -63,11 +64,7 @@ export default async function SettingsProfilPage() {
           </div>
         </div>
         <p className="text-xs text-muted-foreground">
-          Le nom de dresseur est permanent. Pour le modifier, contactez le{" "}
-          <a href="mailto:support@shinydex.fr" className="text-primary underline underline-offset-2 hover:no-underline">
-            support
-          </a>
-          .
+          Le nom de dresseur est permanent. Pour le modifier, écrivez à <ContactEmail />.
         </p>
       </section>
 
@@ -86,11 +83,7 @@ export default async function SettingsProfilPage() {
           </div>
         </div>
         <p className="text-xs text-muted-foreground">
-          La date d&apos;anniversaire est permanente. Pour la modifier, contactez le{" "}
-          <a href="mailto:support@shinydex.fr" className="text-primary underline underline-offset-2 hover:no-underline">
-            support
-          </a>
-          .
+          La date d&apos;anniversaire est permanente. Pour la modifier, écrivez à <ContactEmail />.
         </p>
       </section>
 
