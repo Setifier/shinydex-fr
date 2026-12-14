@@ -1,22 +1,26 @@
 "use server";
 
-import { headers } from "next/headers";
-import { auth } from "@/lib/auth";
+import { z } from "zod";
 import { prisma } from "@/lib/prisma";
-import { VALID_SHINYDEX_DESIGNS } from "@/lib/shinydex-designs";
+import { getSession } from "@/lib/session";
+import { rateLimit, RATE_LIMIT_MESSAGE } from "@/lib/rate-limit";
+import { firstError, shinydexDesignSchema } from "@/lib/validation";
 
-export async function updateShinydexDesignAction(data: { shinydexDesign: string }) {
-  const session = await auth.api.getSession({ headers: await headers() });
+const schema = z.object({ shinydexDesign: shinydexDesignSchema });
+
+export async function updateShinydexDesignAction(data: z.input<typeof schema>) {
+  const session = await getSession();
   if (!session) return { error: "Non authentifié" };
 
-  if (!(VALID_SHINYDEX_DESIGNS as string[]).includes(data.shinydexDesign)) {
-    return { error: "Design invalide" };
-  }
+  const parsed = schema.safeParse(data);
+  if (!parsed.success) return { error: firstError(parsed.error) };
+
+  if (!(await rateLimit("mutation", session.user.id))) return { error: RATE_LIMIT_MESSAGE };
 
   try {
     await prisma.user.update({
       where: { id: session.user.id },
-      data: { shinydexDesign: data.shinydexDesign },
+      data: parsed.data,
     });
     return { success: true };
   } catch {

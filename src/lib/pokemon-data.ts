@@ -111,6 +111,21 @@ export function getPokemonById(id: string): Pokemon | undefined {
   return undefined;
 }
 
+let pokemonIdSet: Set<string> | null = null;
+
+/**
+ * Vérifie qu'un identifiant correspond à un Pokémon existant (régions ou formes)
+ */
+export function isValidPokemonId(id: string): boolean {
+  if (!pokemonIdSet) {
+    pokemonIdSet = new Set([
+      ...getAllRegions().flatMap((r) => r.pokemons.map((p) => p.id)),
+      ...getAllForms().flatMap((f) => f.pokemons.map((p) => p.id)),
+    ]);
+  }
+  return pokemonIdSet.has(id);
+}
+
 /**
  * Convertit le chemin image du JSON vers le path Next.js
  * "public/pokemon/shiny/1 - KANTO/0001.png" => "/pokemon/shiny/1 - KANTO/0001.png"

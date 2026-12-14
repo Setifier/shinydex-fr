@@ -4,22 +4,33 @@ import { auth, ErrorCode } from "@/lib/auth";
 import { headers } from "next/headers";
 import { APIError } from "better-auth/api";
 import { getSocialProviders, hasCredentialAccount } from "@/lib/account-providers";
+import { rateLimit, RATE_LIMIT_MESSAGE } from "@/lib/rate-limit";
+import { getClientIp } from "@/lib/request";
+import { emailSchema } from "@/lib/validation";
 import type { AuthActionResult } from "@/types/auth-action-result";
 
 export async function signInEmailAction(formData: FormData): Promise<AuthActionResult> {
-  const email = String(formData.get("email"));
-  if (!email) return { error: "Veuillez renseigner une adresse mail" };
+  const parsedEmail = emailSchema.safeParse(formData.get("email"));
+  if (!parsedEmail.success) return { error: "Veuillez renseigner une adresse mail valide" };
+  const email = parsedEmail.data;
 
-  const password = String(formData.get("password"));
-  if (!password) return { error: "Veuillez renseigner un mot de passe" };
+  const password = formData.get("password");
+  if (typeof password !== "string" || !password) {
+    return { error: "Veuillez renseigner un mot de passe" };
+  }
+  if (password.length > 128) return { error: "Adresse mail ou mot de passe incorrect." };
+
+  const ip = await getClientIp();
+  const [ipAllowed, emailAllowed] = await Promise.all([
+    rateLimit("signIn", ip),
+    rateLimit("signInEmail", email),
+  ]);
+  if (!ipAllowed || !emailAllowed) return { error: RATE_LIMIT_MESSAGE };
 
   try {
     await auth.api.signInEmail({
       headers: await headers(),
-      body: {
-        email,
-        password,
-      },
+      body: { email, password },
     });
     return { error: null };
   } catch (err) {
@@ -46,8 +57,6 @@ export async function signInEmailAction(formData: FormData): Promise<AuthActionR
             },
           };
         }
-
-        return { error: "Adresse mail ou mot de passe incorrect." };
       }
 
       return { error: "Adresse mail ou mot de passe incorrect." };

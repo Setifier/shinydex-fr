@@ -15,7 +15,8 @@ function normalize(s: string) {
   return s.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
 }
 
-export async function searchPokemonAction(query: string): Promise<PokemonSearchResult[]> {
+export async function searchPokemonAction(rawQuery: string): Promise<PokemonSearchResult[]> {
+  const query = typeof rawQuery === "string" ? rawQuery.slice(0, 50) : "";
   const allPokemon = [
     ...getAllRegions().flatMap(r => r.pokemons),
     ...getAllForms().flatMap(f => f.pokemons),

@@ -1,35 +1,29 @@
 "use server";
 
-import { headers } from "next/headers";
-import { auth } from "@/lib/auth";
+import { z } from "zod";
 import { prisma } from "@/lib/prisma";
-import { AVATARS } from "@/lib/avatars";
-import { AVATAR_BACKGROUNDS } from "@/lib/avatar-backgrounds";
+import { getSession } from "@/lib/session";
+import { rateLimit, RATE_LIMIT_MESSAGE } from "@/lib/rate-limit";
+import { avatarBackgroundSchema, avatarSchema, firstError } from "@/lib/validation";
 
-export async function onboardingStep3Action(data: {
-  avatar: string;
-  avatarBackground: string;
-}) {
-  const session = await auth.api.getSession({ headers: await headers() });
+const schema = z.object({
+  avatar: avatarSchema,
+  avatarBackground: avatarBackgroundSchema,
+});
+
+export async function onboardingStep3Action(data: z.input<typeof schema>) {
+  const session = await getSession();
   if (!session) return { error: "Non authentifié" };
 
-  const validAvatars = AVATARS.map((a) => a.path);
-  if (!validAvatars.includes(data.avatar as (typeof validAvatars)[number])) {
-    return { error: "Avatar invalide" };
-  }
+  const parsed = schema.safeParse(data);
+  if (!parsed.success) return { error: firstError(parsed.error) };
 
-  const validBgs = AVATAR_BACKGROUNDS.map((b) => b.hex);
-  if (!validBgs.includes(data.avatarBackground as (typeof validBgs)[number])) {
-    return { error: "Couleur de fond invalide" };
-  }
+  if (!(await rateLimit("mutation", session.user.id))) return { error: RATE_LIMIT_MESSAGE };
 
   try {
     await prisma.user.update({
       where: { id: session.user.id },
-      data: {
-        avatar: data.avatar,
-        avatarBackground: data.avatarBackground,
-      },
+      data: parsed.data,
     });
     return { success: true };
   } catch {

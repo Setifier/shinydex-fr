@@ -1,30 +1,27 @@
 "use server";
 
-import { headers } from "next/headers";
-import { auth } from "@/lib/auth";
+import { z } from "zod";
 import { prisma } from "@/lib/prisma";
-import { getPokemonById } from "@/lib/pokemon-data";
-import { VALID_SHINYDEX_DESIGNS } from "@/lib/shinydex-designs";
+import { getSession } from "@/lib/session";
+import { rateLimit, RATE_LIMIT_MESSAGE } from "@/lib/rate-limit";
+import { firstError, pokemonIdSchema, shinydexDesignSchema } from "@/lib/validation";
 
-export async function onboardingStep4Action(data: {
-  shinydexDesign: string;
-  pokemonIds: string[];
-}) {
-  const session = await auth.api.getSession({ headers: await headers() });
+const schema = z.object({
+  shinydexDesign: shinydexDesignSchema,
+  pokemonIds: z.array(pokemonIdSchema).max(3000),
+});
+
+export async function onboardingStep4Action(data: z.input<typeof schema>) {
+  const session = await getSession();
   if (!session) return { error: "Non authentifié" };
 
-  const { shinydexDesign, pokemonIds } = data;
+  const parsed = schema.safeParse(data);
+  if (!parsed.success) return { error: firstError(parsed.error) };
 
-  if (!(VALID_SHINYDEX_DESIGNS as string[]).includes(shinydexDesign)) {
-    return { error: "Design invalide" };
-  }
+  if (!(await rateLimit("mutation", session.user.id))) return { error: RATE_LIMIT_MESSAGE };
 
-  // Valider chaque pokemonId
-  for (const id of pokemonIds) {
-    if (!getPokemonById(id)) {
-      return { error: `Pokémon invalide: ${id}` };
-    }
-  }
+  const { shinydexDesign } = parsed.data;
+  const pokemonIds = [...new Set(parsed.data.pokemonIds)];
 
   try {
     await prisma.$transaction([

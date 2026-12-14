@@ -1,19 +1,19 @@
 "use server";
 
-import { headers, cookies } from "next/headers";
-import { auth } from "@/lib/auth";
+import { cookies } from "next/headers";
 import { prisma } from "@/lib/prisma";
+import { getSession } from "@/lib/session";
 
 export async function completeOnboardingAction() {
-  const session = await auth.api.getSession({ headers: await headers() });
+  const session = await getSession();
   if (!session) return { error: "Non authentifié" };
 
   const dbUser = await prisma.user.findUnique({
     where: { id: session.user.id },
-    select: { hunterName: true, birthDay: true, birthMonth: true },
+    select: { hunterName: true, birthDay: true, birthMonth: true, termsAcceptedAt: true },
   });
 
-  if (!dbUser?.hunterName || !dbUser?.birthDay || !dbUser?.birthMonth) {
+  if (!dbUser?.hunterName || !dbUser?.birthDay || !dbUser?.birthMonth || !dbUser?.termsAcceptedAt) {
     return { error: "L'étape 1 (identité) doit être complétée avant de finaliser votre compte." };
   }
 

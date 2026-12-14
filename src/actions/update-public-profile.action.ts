@@ -1,35 +1,41 @@
 "use server";
 
-import { headers } from "next/headers";
-import { auth } from "@/lib/auth";
+import { z } from "zod";
 import { prisma } from "@/lib/prisma";
+import { getSession } from "@/lib/session";
+import { rateLimit, RATE_LIMIT_MESSAGE } from "@/lib/rate-limit";
+import {
+  biographySchema,
+  countryCodeSchema,
+  firstError,
+  gameIdSchema,
+  pronounsSchema,
+} from "@/lib/validation";
 
-export async function updatePublicProfileAction(data: {
-  biography?: string[];
-  pronouns?: string | null;
-  country?: string | null;
-  emailPrivate?: boolean;
-  favoriteGame?: string | null;
-  showFavoritePokemon?: boolean;
-  showFavoriteRegion?: boolean;
-  showFavoriteGame?: boolean;
-}) {
-  const session = await auth.api.getSession({ headers: await headers() });
+const schema = z.object({
+  biography: biographySchema.optional(),
+  pronouns: pronounsSchema.nullable().optional(),
+  country: countryCodeSchema.nullable().optional(),
+  emailPrivate: z.boolean().optional(),
+  favoriteGame: gameIdSchema.nullable().optional(),
+  showFavoritePokemon: z.boolean().optional(),
+  showFavoriteRegion: z.boolean().optional(),
+  showFavoriteGame: z.boolean().optional(),
+});
+
+export async function updatePublicProfileAction(data: z.input<typeof schema>) {
+  const session = await getSession();
   if (!session) return { error: "Non authentifié" };
+
+  const parsed = schema.safeParse(data);
+  if (!parsed.success) return { error: firstError(parsed.error) };
+
+  if (!(await rateLimit("mutation", session.user.id))) return { error: RATE_LIMIT_MESSAGE };
 
   try {
     await prisma.user.update({
       where: { id: session.user.id },
-      data: {
-        ...(data.biography !== undefined && { biography: data.biography }),
-        ...(data.pronouns !== undefined && { pronouns: data.pronouns }),
-        ...(data.country !== undefined && { country: data.country }),
-        ...(data.emailPrivate !== undefined && { emailPrivate: data.emailPrivate }),
-        ...(data.favoriteGame !== undefined && { favoriteGame: data.favoriteGame }),
-        ...(data.showFavoritePokemon !== undefined && { showFavoritePokemon: data.showFavoritePokemon }),
-        ...(data.showFavoriteRegion !== undefined && { showFavoriteRegion: data.showFavoriteRegion }),
-        ...(data.showFavoriteGame !== undefined && { showFavoriteGame: data.showFavoriteGame }),
-      },
+      data: parsed.data,
     });
     return { success: true };
   } catch {

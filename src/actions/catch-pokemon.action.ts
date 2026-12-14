@@ -1,23 +1,22 @@
 "use server";
 
-import { headers } from "next/headers";
-import { auth } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
+import { getSession } from "@/lib/session";
+import { rateLimit, RATE_LIMIT_MESSAGE } from "@/lib/rate-limit";
+import { pokemonIdSchema } from "@/lib/validation";
 
 export async function catchPokemonAction(pokemonId: string) {
-  const session = await auth.api.getSession({ headers: await headers() });
+  const session = await getSession();
   if (!session) return { error: "Non authentifié" };
 
-  try {
-    await prisma.caughtPokemon.create({
-      data: {
-        userId: session.user.id,
-        pokemonId,
-      },
-    });
-    return { success: true };
-  } catch {
-    // Ignore l'erreur de doublon (unique constraint) — déjà capturé
-    return { success: true };
-  }
+  const parsed = pokemonIdSchema.safeParse(pokemonId);
+  if (!parsed.success) return { error: "Pokémon invalide" };
+
+  if (!(await rateLimit("mutation", session.user.id))) return { error: RATE_LIMIT_MESSAGE };
+
+  await prisma.caughtPokemon.createMany({
+    data: [{ userId: session.user.id, pokemonId: parsed.data }],
+    skipDuplicates: true,
+  });
+  return { success: true };
 }

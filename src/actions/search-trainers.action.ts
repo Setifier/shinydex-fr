@@ -1,8 +1,8 @@
 "use server";
 
-import { headers } from "next/headers";
-import { auth } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
+import { getSession } from "@/lib/session";
+import { rateLimit } from "@/lib/rate-limit";
 
 export type TrainerSearchResult = {
   id: string;
@@ -17,11 +17,14 @@ export type TrainerSearchResult = {
 };
 
 export async function searchTrainersAction(query: string): Promise<TrainerSearchResult[]> {
-  const session = await auth.api.getSession({ headers: await headers() });
+  const session = await getSession();
   if (!session) return [];
 
+  if (typeof query !== "string") return [];
   const q = query.trim();
-  if (q.length < 2) return [];
+  if (q.length < 2 || q.length > 30) return [];
+
+  if (!(await rateLimit("search", session.user.id))) return [];
 
   const users = await prisma.user.findMany({
     where: {
